@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deadfred Blender Checker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-content">
+      <div class="drop-icon">
+        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M12 16V4m0 0L8 8m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2"/>
+        </svg>
+      </div>
+      <h2>Drop .blend or .glb file here</h2>
+    </div>
+  </div>
+
+  <div id="app">
+    <header>
+      <h1>Deadfred Blender Checker</h1>
+      <div class="header-btns">
+        <button id="open-btn" class="btn">Open File</button>
+        <button id="godot-project-btn" class="btn btn-secondary">Connect Godot Project</button>
+        <button id="theme-btn" class="btn btn-ghost" title="Toggle theme">&#9788;</button>
+      </div>
+    </header>
+
+    <div id="main-layout">
+      <div id="viewport">
+        <canvas id="three-canvas"></canvas>
+        <div id="loading" class="loading hidden">
+          <div class="spinner"></div>
+          <span id="loading-text">Processing...</span>
+        </div>
+        <div id="welcome" class="welcome">
+          <h2>Drop a .blend or .glb file here</h2>
+          <p>or click <strong>Open File</strong> to get started</p>
+        </div>
+        <div id="error-msg" class="error hidden"></div>
+        <div id="anim-controls" class="anim-controls hidden">
+          <button id="anim-play-btn" class="anim-btn">&#9654;</button>
+          <select id="anim-select" class="anim-select"></select>
+          <span id="anim-time" class="anim-time">0:00 / 0:00</span>
+        </div>
+      </div>
+
+      <aside id="sidebar" class="sidebar hidden">
+        <div class="sidebar-header">
+          <h2 id="file-name">—</h2>
+          <span id="file-size" class="badge"></span>
+        </div>
+
+        <section class="section">
+          <h3>Scene</h3>
+          <div class="stat-grid">
+            <div class="stat"><span class="label">Blender</span><span id="blender-version" class="value">—</span></div>
+            <div class="stat"><span class="label">Scene</span><span id="scene-name" class="value">—</span></div>
+          </div>
+        </section>
+
+        <section class="section">
+          <h3>Geometry</h3>
+          <div class="stat-grid">
+            <div class="stat"><span class="label">Objects</span><span id="stat-objects" class="value">—</span></div>
+            <div class="stat"><span class="label">Meshes</span><span id="stat-meshes" class="value">—</span></div>
+            <div class="stat"><span class="label">Vertices</span><span id="stat-vertices" class="value">—</span></div>
+            <div class="stat"><span class="label">Faces</span><span id="stat-faces" class="value">—</span></div>
+            <div class="stat"><span class="label">Edges</span><span id="stat-edges" class="value">—</span></div>
+            <div class="stat"><span class="label">BBox Size</span><span id="stat-bbox" class="value">—</span></div>
+          </div>
+        </section>
+
+        <section class="section">
+          <h3>Content</h3>
+          <div class="stat-grid">
+            <div class="stat"><span class="label">Materials</span><span id="stat-materials" class="value">—</span></div>
+            <div class="stat"><span class="label">Images</span><span id="stat-images" class="value">—</span></div>
+            <div class="stat"><span class="label">Cameras</span><span id="stat-cameras" class="value">—</span></div>
+            <div class="stat"><span class="label">Lights</span><span id="stat-lights" class="value">—</span></div>
+            <div class="stat"><span class="label">Actions</span><span id="stat-actions" class="value">—</span></div>
+            <div class="stat"><span class="label">Collections</span><span id="stat-collections" class="value">—</span></div>
+          </div>
+        </section>
+
+        <section class="section" id="project-section" hidden>
+          <h3>Godot Project</h3>
+          <div id="project-info"></div>
+          <div id="reference-section" class="hidden" style="margin-top:10px;">
+            <h3>Scale Reference</h3>
+            <div id="ref-controls"></div>
+          </div>
+        </section>
+
+        <section class="section" id="godot-section">
+          <h3>Godot 4 Compatibility <span id="godot-status-badge" class="badge badge-pass">PASS</span></h3>
+          <div id="godot-checks"></div>
+        </section>
+
+        <section class="section" id="objects-section">
+          <h3>Objects <span id="object-count" class="badge"></span></h3>
+          <div id="object-list" class="object-list"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../node_modules/three/build/three.module.js",
+      "three/addons/": "./vendor/"
+    }
+  }
+  </script>
+  <script type="module" src="renderer.js"></script>
+</body>
+</html>

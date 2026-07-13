@@ -1,0 +1,50 @@
+{
+  "name": "deadfred-blender-checker",
+  "version": "1.0.0",
+  "description": "Deadfred Blender Checker — drag & drop .blend files to preview and inspect",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --dev",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "build": {
+    "appId": "com.blender-asset-viewer.app",
+    "productName": "Deadfred Blender Checker",
+    "asar": false,
+    "files": [
+      "main.js",
+      "preload.js",
+      "public/**/*",
+      "blender/**/*",
+      "temp/**/*"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable.exe"
+    }
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "electron": "^42.5.1",
+    "electron-builder": "^26.15.3"
+  }
+}
