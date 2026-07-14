@@ -571,7 +571,7 @@ async function processBlendFile(blendPath) {
 }
 
 async function processGlbFile(glbPath) {
-  showLoading('Loading GLB model...');
+  showLoading('Loading 3D model...');
   errorMsg.classList.add('hidden');
 
   try {
@@ -591,22 +591,111 @@ async function processGlbFile(glbPath) {
     hideLoading();
   } catch (err) {
     console.error(err);
-    showError(`Failed to load GLB: ${err.message}`);
+    showError(`Failed to load model: ${err.message}`);
   }
 }
 
 async function handleFile(file) {
   if (!file) return;
-  const filePath = window.electronAPI.getFilePath(file);
-  if (!filePath) return;
-  const lower = filePath.toLowerCase();
-  if (lower.endsWith('.blend')) {
+  const lowerName = (file.name || '').toLowerCase();
+  const filePath = window.electronAPI.getFilePath(file) || file.path;
+
+  if (filePath && lowerName.endsWith('.blend')) {
     await processBlendFile(filePath);
-  } else if (lower.endsWith('.glb')) {
-    await processGlbFile(filePath);
-  } else {
-    showError('Please drop a .blend or .glb file');
+    return;
   }
+
+  if (filePath && (lowerName.endsWith('.glb') || lowerName.endsWith('.gltf'))) {
+    await processGlbFile(filePath);
+    return;
+  }
+
+  if (lowerName.endsWith('.gltf')) {
+    await processDroppedGltf(file);
+    return;
+  }
+
+  if (lowerName.endsWith('.blend') || lowerName.endsWith('.glb')) {
+    showError('Could not access file path. Try using the Open button instead.');
+  } else {
+    showError('Please drop a .blend, .glb, or .gltf file');
+  }
+}
+
+async function processDroppedGltf(file) {
+  showLoading('Loading GLTF...');
+  errorMsg.classList.add('hidden');
+  try {
+    const text = await file.text();
+    const doc = JSON.parse(text);
+    const info = analyzeGltfDoc(doc);
+    info.name = file.name;
+    info.fileSize = file.size;
+
+    const url = URL.createObjectURL(file);
+    displayGlbMetadata(info);
+
+    const loader = new GLTFLoader();
+    const gltf = await new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+    if (gltf) setupAnimControls(gltf);
+    hideLoading();
+  } catch (err) {
+    console.error(err);
+    showError(`Failed to load GLTF: ${err.message}`);
+  }
+}
+
+function analyzeGltfDoc(doc) {
+  const info = { version: (doc.asset && doc.asset.version) || 2, nodes: 0, meshes: [], totalVertices: 0, totalFaces: 0, materials: [], textures: [], animations: [], boundingBox: null, hasDraco: false, generator: '' };
+  info.generator = (doc.asset && doc.asset.generator) || '';
+  info.nodes = (doc.nodes || []).length;
+  const accessors = doc.accessors || [];
+  const matMap = doc.materials || [];
+  const texMap = doc.textures || [];
+  const imgMap = doc.images || [];
+  const animMap = doc.animations || [];
+  if (doc.extensionsUsed && doc.extensionsUsed.includes('KHR_draco_mesh_compression')) info.hasDraco = true;
+  for (const t of texMap) {
+    const src = t.source != null && imgMap[t.source] ? imgMap[t.source] : null;
+    info.textures.push({ name: src ? (src.name || src.uri || '') : '', sampler: t.sampler || 0 });
+  }
+  for (const m of matMap) {
+    const pbr = m.pbrMetallicRoughness || {};
+    info.materials.push({ name: m.name || '', baseColor: pbr.baseColorFactor || [1, 1, 1, 1], metallic: pbr.metallicFactor !== undefined ? pbr.metallicFactor : 1, roughness: pbr.roughnessFactor !== undefined ? pbr.roughnessFactor : 1 });
+  }
+  for (const mesh of doc.meshes || []) {
+    let v = 0, f = 0;
+    const mats = [];
+    for (const prim of mesh.primitives || []) {
+      if (prim.attributes.POSITION != null) {
+        const acc = accessors[prim.attributes.POSITION];
+        if (acc) {
+          v += acc.count || 0;
+          if (prim.indices != null && accessors[prim.indices]) {
+            const idxAcc = accessors[prim.indices];
+            f += idxAcc.count || 0;
+            if (!info.boundingBox && acc.min && acc.max) {
+              info.boundingBox = { min: acc.min, max: acc.max, size: acc.min.map((_, i) => acc.max[i] - acc.min[i]) };
+            }
+          }
+        }
+      }
+      if (prim.material != null && matMap[prim.material]) mats.push(matMap[prim.material].name || '');
+    }
+    info.totalVertices += v; info.totalFaces += f / 3;
+    info.meshes.push({ name: mesh.name || '', vertices: v, faces: Math.round(f / 3), materials: mats });
+  }
+  for (const anim of animMap) {
+    let duration = 0;
+    for (const samp of anim.samplers || []) {
+      if (samp.input != null && accessors[samp.input]) {
+        const input = accessors[samp.input];
+        if (input.max && input.max[0] > duration) duration = input.max[0];
+      }
+    }
+    info.animations.push({ name: anim.name || '', duration: Math.round(duration * 100) / 100 });
+  }
+  return info;
 }
 
 async function handleFilePath(filePath) {
@@ -614,10 +703,10 @@ async function handleFilePath(filePath) {
   const lower = filePath.toLowerCase();
   if (lower.endsWith('.blend')) {
     await processBlendFile(filePath);
-  } else if (lower.endsWith('.glb')) {
+  } else if (lower.endsWith('.glb') || lower.endsWith('.gltf')) {
     await processGlbFile(filePath);
   } else {
-    showError('Please select a .blend or .glb file');
+    showError('Please select a .blend, .glb, or .gltf file');
   }
 }
 

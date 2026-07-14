@@ -227,9 +227,9 @@ ipcMain.handle('open-file-dialog', async () => {
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
     filters: [
-      { name: '3D Files', extensions: ['blend', 'glb'] },
+      { name: '3D Files', extensions: ['blend', 'glb', 'gltf'] },
       { name: 'Blender Files', extensions: ['blend'] },
-      { name: 'GLB Files', extensions: ['glb'] },
+      { name: 'GLB/GLTF Files', extensions: ['glb', 'gltf'] },
     ],
   });
   if (result.canceled || result.filePaths.length === 0) return null;
@@ -366,8 +366,19 @@ function parseGlb(filePath) {
   }
   if (!jsonStr) throw new Error('No JSON chunk in GLB');
   const doc = JSON.parse(jsonStr);
+  const info = analyzeGltfDoc(doc);
+  info.version = ver;
+  return info;
+}
 
-  const info = { version: ver, nodes: 0, meshes: [], totalVertices: 0, totalFaces: 0, materials: [], textures: [], animations: [], boundingBox: null, hasDraco: false, generator: '' };
+function parseGltf(filePath) {
+  const content = fs.readFileSync(filePath, 'utf-8');
+  const doc = JSON.parse(content);
+  return analyzeGltfDoc(doc);
+}
+
+function analyzeGltfDoc(doc) {
+  const info = { version: (doc.asset && doc.asset.version) || 2, nodes: 0, meshes: [], totalVertices: 0, totalFaces: 0, materials: [], textures: [], animations: [], boundingBox: null, hasDraco: false, generator: '' };
 
   info.generator = (doc.asset && doc.asset.generator) || '';
   info.nodes = (doc.nodes || []).length;
@@ -440,8 +451,8 @@ ipcMain.handle('open-assets-file-dialog', async (_event, projectDir) => {
     defaultPath: startDir,
     properties: ['openFile'],
     filters: [
-      { name: '3D Files', extensions: ['glb', 'blend'] },
-      { name: 'GLB Files', extensions: ['glb'] },
+      { name: '3D Files', extensions: ['glb', 'gltf', 'blend'] },
+      { name: 'GLB/GLTF Files', extensions: ['glb', 'gltf'] },
       { name: 'Blender Files', extensions: ['blend'] },
     ],
   });
@@ -450,6 +461,8 @@ ipcMain.handle('open-assets-file-dialog', async (_event, projectDir) => {
 });
 
 ipcMain.handle('parse-glb', (_event, filePath) => {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === '.gltf') return parseGltf(filePath);
   return parseGlb(filePath);
 });
 
