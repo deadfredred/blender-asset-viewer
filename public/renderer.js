@@ -635,8 +635,7 @@ async function processDroppedGltf(file) {
     const url = URL.createObjectURL(file);
     displayGlbMetadata(info);
 
-    const loader = new GLTFLoader();
-    const gltf = await new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+    const gltf = await loadModel(url);
     if (gltf) setupAnimControls(gltf);
     hideLoading();
   } catch (err) {
