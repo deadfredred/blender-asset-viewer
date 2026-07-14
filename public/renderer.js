@@ -115,15 +115,17 @@ function fitCameraToObject(obj, offset = 1.5) {
 
   if (maxDim === 0) return;
 
+  obj.position.sub(center);
+
   const fov = camera.fov * (Math.PI / 180);
   let cameraZ = maxDim / (2 * Math.tan(fov / 2));
   cameraZ *= offset;
 
-  controls.target.copy(center);
+  controls.target.set(0, 0, 0);
   camera.position.set(
-    center.x + cameraZ * 0.5,
-    center.y + cameraZ * 0.3,
-    center.z + cameraZ
+    cameraZ * 0.5,
+    cameraZ * 0.3,
+    cameraZ
   );
   controls.update();
 }
