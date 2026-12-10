@@ -25,8 +25,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build portable Windows executable
-        run: npx electron-builder --win portable
+      - name: Build Windows installer and portable executable
+        run: npx electron-builder --win
 
       - name: Rename release asset
         shell: pwsh
@@ -49,4 +49,13 @@ jobs:
       - name: Upload portable executable to GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.ref_name }}" "dist/Deadfred-Blender-Checker-${{ github.ref_name }}-portable.exe" --clobber
+        shell: pwsh
+        run: |
+          $assets = @(
+            Get-ChildItem dist -File | Where-Object {
+              $_.Name -match "portable\.exe$" -or
+              $_.Name -match "Setup.*\.exe$" -or
+              $_.Name -eq "latest.yml"
+            } | ForEach-Object { $_.FullName }
+          )
+          gh release upload "${{ github.ref_name }}" $assets --clobber

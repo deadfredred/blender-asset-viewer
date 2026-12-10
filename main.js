@@ -1,4 +1,5 @@
 const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -18,6 +19,59 @@ const MIME_TYPES = {
 
 let mainWindow = null;
 let customBlenderPath = null;
+let updateCheckTimer = null;
+
+function setupAutoUpdater() {
+  // Updates are only available from packaged builds published on GitHub.
+  if (!app.isPackaged) return;
+
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = true;
+
+  autoUpdater.on('update-available', async (info) => {
+    if (!mainWindow) return;
+    const result = await dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: 'Update available',
+      message: `Deadfred Blender Checker ${info.version} is available.`,
+      detail: 'Download the update now? The application will restart after the download is complete.',
+      buttons: ['Download update', 'Later'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (result.response === 0) {
+      try {
+        await autoUpdater.downloadUpdate();
+      } catch (error) {
+        dialog.showErrorBox('Update failed', error.message);
+      }
+    }
+  });
+
+  autoUpdater.on('update-downloaded', async () => {
+    if (!mainWindow) return;
+    const result = await dialog.showMessageBox(mainWindow, {
+      type: 'info',
+      title: 'Update ready',
+      message: 'The update has been downloaded.',
+      detail: 'Restart now to install the latest version.',
+      buttons: ['Restart and install', 'Later'],
+      defaultId: 0,
+      cancelId: 1,
+    });
+    if (result.response === 0) autoUpdater.quitAndInstall();
+  });
+
+  autoUpdater.on('error', (error) => {
+    console.error('Update check failed:', error.message);
+  });
+
+  updateCheckTimer = setTimeout(() => {
+    autoUpdater.checkForUpdates().catch((error) => {
+      console.error('Update check failed:', error.message);
+    });
+  }, 5000);
+}
 
 function startAssetServer() {
   return new Promise((resolve) => {
@@ -471,9 +525,11 @@ app.whenReady().then(async () => {
   fs.mkdirSync(TEMP_DIR, { recursive: true });
   cleanupTemp();
   createWindow();
+  setupAutoUpdater();
 });
 
 app.on('window-all-closed', () => {
+  if (updateCheckTimer) clearTimeout(updateCheckTimer);
   cleanupTemp();
   if (process.platform !== 'darwin') app.quit();
 });

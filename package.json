@@ -1,6 +1,6 @@
 {
   "name": "deadfred-blender-checker",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Deadfred Blender Checker — drag & drop .blend files to preview and inspect",
   "main": "main.js",
   "scripts": {
@@ -32,6 +32,12 @@
         "deb"
       ]
     },
+    "publish": {
+      "provider": "github",
+      "owner": "deadfredred",
+      "repo": "blender-asset-viewer",
+      "releaseType": "release"
+    },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
@@ -41,6 +47,7 @@
     }
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "three": "^0.170.0"
   },
   "devDependencies": {

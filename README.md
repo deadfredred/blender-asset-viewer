@@ -36,8 +36,9 @@ If Blender is installed in a non-standard location, use the application's
 Stable Windows portable builds are attached directly to each GitHub release.
 Download the asset named like
 `Deadfred-Blender-Checker-v0.1-portable.exe` and run it without an installer.
-New `v*` tags automatically build and publish a fresh portable Windows
-executable.
+Windows installer builds are also included for users who want automatic
+updates. New `v*` tags automatically build and publish fresh Windows
+installer and portable executables.
 
 ## Installation
 
