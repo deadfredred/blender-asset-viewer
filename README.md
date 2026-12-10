@@ -31,6 +31,14 @@ If Blender is installed in a non-standard location, use the application's
 **Locate Blender** option when available, or add Blender to your system
 `PATH`.
 
+## Releases
+
+Stable Windows portable builds are attached directly to each GitHub release.
+Download the asset named like
+`Deadfred-Blender-Checker-v0.1-portable.exe` and run it without an installer.
+New `v*` tags automatically build and publish a fresh portable Windows
+executable.
+
 ## Installation
 
 ### Windows

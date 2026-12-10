@@ -1,0 +1,44 @@
+name: Build Windows portable release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  windows-portable:
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build portable Windows executable
+        run: npx electron-builder --win portable
+
+      - name: Rename release asset
+        shell: pwsh
+        run: |
+          $portable = Get-ChildItem -Path dist -Filter "*portable.exe" | Select-Object -First 1
+          if (-not $portable) {
+            throw "Portable Windows executable was not found in dist/"
+          }
+          $tag = "${{ github.ref_name }}"
+          Rename-Item $portable.FullName "Deadfred-Blender-Checker-$tag-portable.exe"
+
+      - name: Upload portable executable to GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" "dist/Deadfred-Blender-Checker-${{ github.ref_name }}-portable.exe" --clobber
